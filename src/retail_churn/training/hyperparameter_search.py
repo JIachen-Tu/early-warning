@@ -34,6 +34,7 @@ DEFAULT_SEARCH_OUTPUT = PROJECT_ROOT / "outputs/experiments/robustness/expanded_
 DEFAULT_LOCKED_OUTPUT = PROJECT_ROOT / "outputs/experiments/robustness/expanded_cohort_six_models"
 DEFAULT_SEARCH_TABLE = PROJECT_ROOT / "reports/tables/expanded_cohort_hyperparameter_search.csv"
 SELECTION_FILENAME = "searched_selection.yaml"
+SCORES_FILENAME = "screening_scores.yaml"
 FIT_KEYS = ["model", "warning_gap_days"]
 
 
@@ -53,6 +54,43 @@ def expanded_search_protocol(
         data_config_hash=receipt["data_config_sha256"],
         splits=counts,
     )
+
+
+def screening_scores(
+    protocol: PrimaryProtocol, output_root: Path
+) -> dict[str, Any]:
+    """Collect the validation AP of every screened candidate and gap."""
+    scores: dict[str, Any] = {}
+    for job in protocol.screening_runs():
+        _, metrics = read_primary_validation(
+            output_root / job.relative_path,
+            protocol,
+            model=job.model,
+            gap=job.gap,
+            fitted_seed=job.seed,
+        )
+        model = scores.setdefault(job.model, {})
+        candidate = model.setdefault(
+            job.candidate, {"model_config": job.model_config, "validation_average_precision_by_gap": {}}
+        )
+        candidate["validation_average_precision_by_gap"][int(job.gap)] = float(
+            metrics["average_precision"]
+        )
+    for model in scores.values():
+        for candidate in model.values():
+            values = list(candidate["validation_average_precision_by_gap"].values())
+            candidate["mean_validation_average_precision"] = sum(values) / len(values)
+    return scores
+
+
+def write_screening_scores(protocol: PrimaryProtocol, output_root: Path) -> Path:
+    """Save the complete validation grid as one YAML file."""
+    import yaml
+
+    scores = screening_scores(protocol, output_root)
+    path = output_root / SCORES_FILENAME
+    path.write_text(yaml.safe_dump(scores, sort_keys=False), encoding="utf-8")
+    return path
 
 
 def locked_candidate(protocol: PrimaryProtocol, model: str, model_config: dict[str, Any]) -> int:
@@ -233,6 +271,8 @@ def run_search(
         != locked_selection["models"][model]["model_config"]
     ]
     fitted = searched_protocol(search, selection, models)
+    if action == "scores":
+        return write_screening_scores(search, output_root)
     if action == "changed":
         return models
     if action == "fit":

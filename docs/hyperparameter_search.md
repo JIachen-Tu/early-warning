@@ -40,6 +40,7 @@ which supplies the test results of the models that keep the locked configuration
 python scripts/search_expanded_hyperparameters.py plan
 python scripts/search_expanded_hyperparameters.py screen --device cuda
 python scripts/search_expanded_hyperparameters.py lock
+python scripts/search_expanded_hyperparameters.py scores
 python scripts/search_expanded_hyperparameters.py changed
 python scripts/search_expanded_hyperparameters.py fit --device cuda
 python scripts/search_expanded_hyperparameters.py freeze --device cuda
@@ -52,7 +53,8 @@ Pass `--locked-output` when the six-model run is not under
 notebook. The `changed` step lists the models that selected a different configuration. Skip
 `freeze` and `test` when it lists none. The screening and fitting steps resume and skip
 completed runs with matching settings. Artifacts are stored under
-`outputs/experiments/robustness/expanded_cohort_search/`.
+`outputs/experiments/robustness/expanded_cohort_search/`. The `scores` step saves the validation
+AP of all 96 candidate fits in `screening_scores.yaml` in that folder.
 
 ## Findings
 

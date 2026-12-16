@@ -17,7 +17,7 @@ from retail_churn.training.hyperparameter_search import (
 from retail_churn.training.primary_protocol import DEFAULT_PROTOCOL, load_primary_protocol
 from retail_churn.training.primary_selection import DEFAULT_SELECTION
 
-ACTIONS = ("plan", "screen", "lock", "changed", "fit", "freeze", "test", "report")
+ACTIONS = ("plan", "screen", "lock", "scores", "changed", "fit", "freeze", "test", "report")
 
 
 def main() -> None:
